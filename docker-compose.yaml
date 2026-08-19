@@ -1,0 +1,58 @@
+# Runs on Docker and Podman unchanged (docker compose / podman-compose).
+#
+# The listener gets the config directory and nothing else. If your deploy script
+# needs the host container runtime, add that mount yourself -- see
+# hooks/README.md, "Reaching the container runtime". It is not granted here on
+# purpose.
+services:
+  webhook:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+        - linux/arm64
+
+    image: ${CD_IMAGE:-localhost/custom-cd:latest}
+    container_name: ${CD_CONTAINER_NAME:-custom-cd}
+
+    # Bound to loopback by default: this speaks plain HTTP and expects TLS to be
+    # terminated in front of it (tunnel, reverse proxy, ingress). Publish it
+    # wider only if something else is doing that job.
+    ports:
+      - "${CD_BIND_ADDR:-127.0.0.1}:${CD_PORT:-9000}:9000"
+
+    volumes:
+      # hooks.json + scripts/. Read-only: the listener never needs to write here,
+      # and the `:z` suffix is required on SELinux-enforcing hosts.
+      - ${CD_CONFIG_DIR:-./hooks}:/config:ro,z
+
+    environment:
+      # Referenced from hooks.json via {{ getenv "..." }} so no secret is
+      # committed. Unset is fine if you have no Tier 1 hook.
+      - GHCR_WEBHOOK_SECRET=${GHCR_WEBHOOK_SECRET:-}
+
+    restart: unless-stopped
+
+    # No new privileges, and the root filesystem stays read-only: the listener
+    # writes nothing. Drop these only if a project's script genuinely needs to.
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    healthcheck:
+      # `webhook -version` exits 0 without touching the network -- enough to
+      # tell "process is alive" from "container is up". A real end-to-end check
+      # means POSTing a hook, which belongs in the project's verification, not
+      # in a liveness probe.
+      test: ["CMD", "/usr/local/bin/webhook", "-version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

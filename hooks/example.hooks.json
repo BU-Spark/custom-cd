@@ -1,0 +1,40 @@
+[
+  {
+    "id": "example-ghcr",
+    "execute-command": "/config/scripts/deploy.sh",
+    "command-working-directory": "/config",
+    "response-message": "accepted",
+    "pass-environment-to-command": [
+      { "source": "payload", "name": "repository.full_name", "envname": "CD_REPO" },
+      { "source": "payload", "name": "package.package_version.container_metadata.tag.name", "envname": "CD_TAG" }
+    ],
+    "trigger-rule": {
+      "and": [
+        {
+          "match": {
+            "type": "payload-hmac-sha256",
+            "secret": "{{ getenv \"GHCR_WEBHOOK_SECRET\" }}",
+            "parameter": { "source": "header", "name": "X-Hub-Signature-256" }
+          }
+        },
+        {
+          "match": {
+            "type": "value",
+            "value": "published",
+            "parameter": { "source": "payload", "name": "action" }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "example-quay-REPLACE_WITH_openssl_rand_hex_16",
+    "execute-command": "/config/scripts/deploy.sh",
+    "command-working-directory": "/config",
+    "response-message": "accepted",
+    "pass-environment-to-command": [
+      { "source": "payload", "name": "docker_url", "envname": "CD_IMAGE" },
+      { "source": "payload", "name": "updated_tags.0", "envname": "CD_TAG" }
+    ]
+  }
+]

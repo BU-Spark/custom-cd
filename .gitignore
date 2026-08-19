@@ -1,0 +1,7 @@
+.env
+
+# Real hook configs carry secrets and unguessable paths. Only the example is
+# tracked; a project's own hooks.json belongs in that project's repo.
+hooks/hooks.json
+hooks/scripts/*
+!hooks/scripts/.gitkeep
