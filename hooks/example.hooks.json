@@ -3,6 +3,7 @@
     "id": "example-ghcr",
     "execute-command": "/config/scripts/deploy.sh",
     "command-working-directory": "/config",
+    "command-timeout-seconds": 600,
     "response-message": "accepted",
     "pass-environment-to-command": [
       { "source": "payload", "name": "repository.full_name", "envname": "CD_REPO" },
@@ -23,6 +24,13 @@
             "value": "published",
             "parameter": { "source": "payload", "name": "action" }
           }
+        },
+        {
+          "match": {
+            "type": "value",
+            "value": "registry_package",
+            "parameter": { "source": "header", "name": "X-GitHub-Event" }
+          }
         }
       ]
     }
@@ -31,6 +39,7 @@
     "id": "example-quay-REPLACE_WITH_openssl_rand_hex_16",
     "execute-command": "/config/scripts/deploy.sh",
     "command-working-directory": "/config",
+    "command-timeout-seconds": 600,
     "response-message": "accepted",
     "pass-environment-to-command": [
       { "source": "payload", "name": "docker_url", "envname": "CD_IMAGE" },

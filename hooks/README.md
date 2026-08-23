@@ -31,6 +31,7 @@ does this natively:
   "id": "myproj-ghcr",
   "execute-command": "/config/scripts/deploy.sh",
   "command-working-directory": "/config",
+  "command-timeout-seconds": 600,
   "response-message": "accepted",
   "trigger-rule": {
     "and": [
@@ -43,15 +44,21 @@ does this natively:
           "type": "value",
           "value": "published",
           "parameter": { "source": "payload", "name": "action" }
+      }},
+      { "match": {
+          "type": "value",
+          "value": "registry_package",
+          "parameter": { "source": "header", "name": "X-GitHub-Event" }
       }}
     ]
   }
 }
 ```
 
-The signature check alone is not enough — also match on the event so an unrelated
-(but correctly signed) webhook from the same repo cannot trigger a deploy. For
-container pushes that is `registry_package`/`package` with `action: published`.
+The signature check alone is not enough. Match `X-GitHub-Event` and the payload
+action so an unrelated signed webhook cannot trigger a deploy. For container
+pushes, require `registry_package` with `action: published`. Configure the
+GitHub webhook to send only `registry_package` events as an additional control.
 
 ### Tier 2 — unguessable path (only when the source cannot sign)
 
@@ -131,6 +138,10 @@ HTTP response unless you ask otherwise, so a slow deploy will not time the
 webhook out — but a source that gets no answer *will* retry, which is another
 reason the script must be idempotent.
 
+Set `"command-timeout-seconds"` above the deploy script's normal maximum run
+time. This stops a stalled registry pull or runtime command from accumulating
+detached processes.
+
 ## What rejection actually looks like
 
 Measured against `webhook` 2.8.3 with the Tier 1 rule above. **The HTTP status is
@@ -161,6 +172,7 @@ the container actually restarting). "It returned 200" proves nothing, and
       confirmed by the script *not* running, not by the status code
 - [ ] Unrelated event from the same source does not trigger it
 - [ ] Script is idempotent; running it twice is harmless
+- [ ] Command timeout exceeds a normal deploy but bounds a stalled deploy
 - [ ] Script takes a lock if concurrent runs would be unsafe
 - [ ] Health check gates success — "container is running" is not "container works"
 - [ ] Failure is reported somewhere a human sees
