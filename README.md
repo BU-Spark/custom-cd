@@ -1,5 +1,15 @@
 # custom-cd
 
+**Retired.** This repo duplicated an existing, more complete implementation
+of the same webhook-listener mandate — `webhook_listener` in
+[`BU-Spark/spark-ansible`](https://github.com/BU-Spark/spark-ansible),
+which was built first but not discoverable from here. See ADR-0004
+(`spark-herbaria-dev/docs/decisions/0004-*`) / ADR-0010 (`data-at-spark`,
+paired) for the full reasoning. Use `webhook_listener` for any new adopting
+project; nothing further will land here.
+
+---
+
 A shared webhook deploy listener for Spark projects.
 
 A registry or repository pushes an event. This listener verifies it and runs
